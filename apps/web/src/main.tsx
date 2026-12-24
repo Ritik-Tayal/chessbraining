@@ -1047,8 +1047,8 @@ function App() {
                   },
                   {
                     id: "DOT_CONNECT",
-                    name: "Connect the dots",
-                    text: "Find the path that connects it all.",
+                    name: "Number Trail",
+                    text: "One line. Every cell. Numbers in order.",
                     icon: Link,
                   },
                   {
@@ -1400,7 +1400,7 @@ function App() {
                         : arena.puzzleType === "MEMORY"
                           ? "Find twelve matching pairs. A match earns a point and another turn. You have eight seconds per turn."
                           : arena.puzzleType === "DOT_CONNECT"
-                            ? "Trace each path without lifting. The most completed puzzles wins."
+                            ? "Move up, down, left or right. Visit every cell once in number order without crossing walls."
                             : "Answer each question as quickly as you can. The highest score when time runs out wins."}
                     </p>
                   </aside>
@@ -1868,7 +1868,7 @@ function App() {
                   {
                     [
                       "Play classic chess with the usual legal moves. Checkmate wins. Create a match, invite a friend, or play the computer.",
-                      "After every five moves each, the clocks pause for a brain battle: mental math, connect the dots, memory match, or Piece Switch. In Piece Switch, match the card’s color, piece, or count as the rule changes. Correct +1, wrong −1; most points in 45 seconds wins.",
+                      "After every five moves each, the clocks pause for a brain battle: mental math, Number Trail, memory match, or Piece Switch. In Piece Switch, match the card’s color, piece, or count as the rule changes. Correct +1, wrong −1; most points in 45 seconds wins.",
                       "Win a brain round for 2 brain points, or earn 1 each for a tie. Spend points on more time, a double move, or a revived pawn.",
                     ][ruleSlide]
                   }

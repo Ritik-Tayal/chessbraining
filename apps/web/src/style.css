@@ -1530,33 +1530,45 @@ main {
   background: #58694e;
 }
 .dot-grid {
+  position: relative;
   display: grid;
-  gap: 5px;
-  max-width: 390px;
-  margin: 20px auto;
-  touch-action: manipulation;
+  width: min(100%, 370px, 48dvh);
+  aspect-ratio: 1;
+  margin: 12px auto;
+  touch-action: none;
+  user-select: none;
 }
 .dot-grid button {
-  aspect-ratio: 1;
   border: 1px solid #485460;
-  background: #303a44;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #d7e9c9;
-  font-weight: 700;
+  border-radius: 0;
+  padding: 0;
+  background: #27313d;
+  display: grid;
+  place-items: center;
 }
-.dot-grid button.dot-path {
-  background: #526f41;
-  border-color: #afd28c;
+.dot-grid svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
 }
-.dot-marked span {
-  width: 12px;
-  height: 12px;
+.dot-grid button.dot-path { background: #325753; }
+.dot-grid button span {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 65%;
+  aspect-ratio: 1;
   border-radius: 50%;
-  background: #c4dc9e;
-  box-shadow: 0 0 15px #bad99d50;
+  background: #f3ede0;
+  color: #192334;
+  font-weight: 800;
+  font-size: clamp(13px, 2.5dvh, 21px);
+  pointer-events: none;
 }
+.dot-grid .dot-path span { background: #a7efbc; }
+.trail-progress { text-align: center; margin-bottom: 10px; font-size: 13px; }
 .button-row {
   display: flex;
   gap: 10px;

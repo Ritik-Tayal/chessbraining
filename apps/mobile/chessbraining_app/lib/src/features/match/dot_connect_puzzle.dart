@@ -62,7 +62,11 @@ class _DotConnectPuzzleWidgetState extends State<DotConnectPuzzleWidget> {
           totalPuzzles: widget.puzzles.length,
           solvedCount: solvedCount,
         ),
-        const SizedBox(height: 12),
+        const Text(
+          'Start at 1. Fill every cell in order. Avoid walls.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.white70, fontSize: 12),
+        ),
         Expanded(
           child: Center(
             child: AspectRatio(
@@ -88,25 +92,35 @@ class _DotConnectPuzzleWidgetState extends State<DotConnectPuzzleWidget> {
   void _onCellTap(int row, int col) {
     if (submitted) return;
 
+    final puzzle = currentPuzzle;
+    if (puzzle == null || row < 0 || col < 0 ||
+        row >= puzzle.rows || col >= puzzle.cols) return;
     final key = '$row,$col';
-
-    if (currentPath.isNotEmpty) {
+    bool here(List<int> cell) => cell[0] == row && cell[1] == col;
+    if (currentPath.isEmpty) {
+      if (!here(puzzle.dots.first)) return;
+    } else {
       final last = currentPath.last;
-      final lastKey = '${last[0]},${last[1]}';
-
-      if (key == lastKey) {
-        _undoLast();
-        return;
-      }
-
-      final rowDiff = (last[0] - row).abs();
-      final colDiff = (last[1] - col).abs();
-      if (rowDiff + colDiff != 1) {
-        return;
-      }
-
+      if ((last[0] - row).abs() + (last[1] - col).abs() != 1) return;
       if (pathCells.contains(key)) {
+        if (currentPath.length > 1 && here(currentPath[currentPath.length - 2])) {
+          _undoLast();
+        }
         return;
+      }
+      bool previous(List<int> cell) => cell[0] == last[0] && cell[1] == last[1];
+      for (final wall in puzzle.walls) {
+        if ((here(wall.first) && previous(wall.last)) ||
+            (here(wall.last) && previous(wall.first))) return;
+      }
+      final number = puzzle.dots.indexWhere(here);
+      if (number >= 0) {
+        final next = puzzle.dots.indexWhere(
+          (dot) => !pathCells.contains('${dot[0]},${dot[1]}'),
+        );
+        if (number != next) return;
+        if (number == puzzle.dots.length - 1 &&
+            currentPath.length + 1 != puzzle.rows * puzzle.cols) return;
       }
     }
 
@@ -137,15 +151,7 @@ class _DotConnectPuzzleWidgetState extends State<DotConnectPuzzleWidget> {
     final puzzle = currentPuzzle;
     if (puzzle == null) return;
 
-    bool allDotsVisited = true;
-    for (final dot in puzzle.dots) {
-      if (!pathCells.contains('${dot[0]},${dot[1]}')) {
-        allDotsVisited = false;
-        break;
-      }
-    }
-
-    if (allDotsVisited && currentPath.length >= 2) {
+    if (currentPath.length == puzzle.rows * puzzle.cols) {
       solvedCount++;
       widget.onPuzzleSolved(currentPuzzleIndex, true, List<List<int>>.from(currentPath));
 
@@ -234,43 +240,30 @@ class _DotConnectGrid extends StatelessWidget {
         final totalWidth = cellSize * puzzle.cols;
         final totalHeight = cellSize * puzzle.rows;
 
+        void trace(Offset offset) {
+          if (cellSize <= 0) return;
+          onCellTap?.call(
+            (offset.dy / cellSize).floor(),
+            (offset.dx / cellSize).floor(),
+          );
+        }
+
         return Center(
           child: SizedBox(
             width: totalWidth,
             height: totalHeight,
-            child: Stack(
-              children: [
-                CustomPaint(
-                  size: Size(totalWidth, totalHeight),
-                  painter: _GridPainter(
-                    puzzle: puzzle,
-                    cellSize: cellSize,
-                    currentPath: currentPath,
-                    pathCells: pathCells,
-                  ),
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (event) => trace(event.localPosition),
+              onPointerMove: (event) => trace(event.localPosition),
+              child: CustomPaint(
+                painter: _GridPainter(
+                  puzzle: puzzle,
+                  cellSize: cellSize,
+                  currentPath: List.of(currentPath),
+                  pathCells: pathCells,
                 ),
-                ...[
-                  for (int row = 0; row < puzzle.rows; row++)
-                    for (int col = 0; col < puzzle.cols; col++)
-                      Positioned(
-                        left: col * cellSize,
-                        top: row * cellSize,
-                        width: cellSize,
-                        height: cellSize,
-                        child: GestureDetector(
-                          onTap: onCellTap != null ? () => onCellTap!(row, col) : null,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: const Color(0xff303844),
-                                width: 0.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                ],
-              ],
+              ),
             ),
           ),
         );
@@ -294,6 +287,27 @@ class _GridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final grid = Paint()
+      ..color = const Color(0xff485460)
+      ..style = PaintingStyle.stroke;
+    for (int r = 0; r < puzzle.rows; r++) {
+      for (int c = 0; c < puzzle.cols; c++) {
+        canvas.drawRect(
+          Rect.fromLTWH(c * cellSize, r * cellSize, cellSize, cellSize), grid,
+        );
+      }
+    }
+    final barrier = Paint()
+      ..color = const Color(0xffffc379)
+      ..strokeWidth = cellSize * 0.095
+      ..strokeCap = StrokeCap.round;
+    for (final wall in puzzle.walls) {
+      final a = wall.first;
+      final b = wall.last;
+      final start = Offset(max(a[1], b[1]) * cellSize, max(a[0], b[0]) * cellSize);
+      final delta = a[0] == b[0] ? Offset(0, cellSize) : Offset(cellSize, 0);
+      canvas.drawLine(start, start + delta, barrier);
+    }
     _drawPath(canvas);
     _drawDots(canvas);
   }
@@ -333,26 +347,25 @@ class _GridPainter extends CustomPainter {
       final dot = puzzle.dots[i];
       final cx = dot[1] * cellSize + cellSize / 2;
       final cy = dot[0] * cellSize + cellSize / 2;
-      final radius = cellSize * 0.22;
+      final radius = cellSize * 0.31;
 
-      final isStart = i == 0;
-      final isEnd = i == puzzle.dots.length - 1;
-
-      if (isStart) {
-        dotPaint.color = const Color(0xff81fbb8);
-      } else if (isEnd) {
-        dotPaint.color = const Color(0xffff8a80);
-      } else {
-        dotPaint.color = const Color(0xff4fcbff);
-      }
-
+      dotPaint.color = pathCells.contains('${dot[0]},${dot[1]}')
+          ? const Color(0xff81fbb8)
+          : const Color(0xfff3ede0);
       canvas.drawCircle(Offset(cx, cy), radius, dotPaint);
-
-      final borderPaint = Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2;
-      canvas.drawCircle(Offset(cx, cy), radius, borderPaint);
+      final label = TextPainter(
+        text: TextSpan(
+          text: '${i + 1}',
+          style: TextStyle(
+            fontSize: cellSize * 0.36,
+            fontWeight: FontWeight.w900,
+            color: const Color(0xff192334),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      label.paint(canvas, Offset(cx - label.width / 2, cy - label.height / 2));
+      label.dispose();
     }
   }
 

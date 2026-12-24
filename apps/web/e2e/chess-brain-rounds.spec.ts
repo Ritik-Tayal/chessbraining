@@ -1,3 +1,4 @@
+import { solveTrail } from "./numberTrail";
 import { test, expect, type Page, type Browser } from "@playwright/test";
 
 // Setup uses public APIs; the game, submissions, scoring and chess resume run in the browser.
@@ -171,7 +172,7 @@ test("chess mental math survives refresh, scores both players and resumes chess"
   });
   await game.context.close();
 });
-test("chess dot connect records both scores and resumes chess", async ({
+test("chess number trail records both scores and resumes chess", async ({
   page,
   browser,
 }) => {
@@ -179,16 +180,7 @@ test("chess dot connect records both scores and resumes chess", async ({
   const game = await chessRound(page, browser, "DOT_CONNECT");
   await Promise.all(
     [page, game.opponent].map(async (p) => {
-      for (let r = 0; r < 5; r++)
-        for (let k = 0; k < 5; k++) {
-          const c = r % 2 ? 4 - k : k;
-          await p
-            .getByRole("button", {
-              name: `Dot row ${r + 1} column ${c + 1}`,
-              exact: true,
-            })
-            .dispatchEvent("click");
-        }
+      await solveTrail(p);
       await p.getByRole("button", { name: "Submit path", exact: true }).click();
     }),
   );

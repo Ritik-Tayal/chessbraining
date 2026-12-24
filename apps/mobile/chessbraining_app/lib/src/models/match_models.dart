@@ -625,16 +625,21 @@ class DotConnectPuzzle {
     required this.rows,
     required this.cols,
     required this.dots,
+    this.walls = const [],
   });
 
   final int rows;
   final int cols;
   final List<List<int>> dots;
+  final List<List<List<int>>> walls;
 
   factory DotConnectPuzzle.fromJson(Map<String, dynamic> json) {
     return DotConnectPuzzle(
       rows: json['rows'] as int,
       cols: json['cols'] as int,
+      walls: (json['walls'] as List<dynamic>? ?? []).map((wall) {
+        return [_dotFromJson(wall['a']), _dotFromJson(wall['b'])];
+      }).toList(),
       dots: (json['dots'] as List<dynamic>).map(_dotFromJson).toList(),
     );
   }

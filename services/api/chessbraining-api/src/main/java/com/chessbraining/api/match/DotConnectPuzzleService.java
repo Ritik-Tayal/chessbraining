@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import com.chessbraining.api.common.ApiException;
 import org.springframework.http.HttpStatus;
@@ -15,25 +14,20 @@ import org.springframework.stereotype.Service;
 public class DotConnectPuzzleService {
 
 	private static final int GRID_SIZE = 5;
-	private static final int MIN_PATH_LENGTH = 8;
-	private static final int MAX_PATH_LENGTH = 12;
-	private static final int MIN_DOTS = 4;
-	private static final int MAX_DOTS = 5;
 	private static final SecureRandom RANDOM = new SecureRandom();
-
-	private static final int[] DR = {-1, 1, 0, 0};
-	private static final int[] DC = {0, 0, -1, 1};
 
 	public record Dot(int row, int col) {}
 
-	public record PuzzleData(int rows, int cols, List<Dot> dots, List<Dot> solutionPath) {}
-	public record PublicPuzzle(int rows, int cols, List<Dot> dots) {}
+	public record Wall(Dot a, Dot b) {}
+
+	public record PuzzleData(int rows, int cols, List<Dot> dots, List<Wall> walls, List<Dot> solutionPath) {}
+	public record PublicPuzzle(int rows, int cols, List<Dot> dots, List<Wall> walls) {}
 
 	public String publicPuzzle(String json) {
 		try {
 			var mapper = new tools.jackson.databind.ObjectMapper();
 			PuzzleData puzzle = mapper.readValue(json, PuzzleData.class);
-			return mapper.writeValueAsString(new PublicPuzzle(puzzle.rows(), puzzle.cols(), puzzle.dots()));
+			return mapper.writeValueAsString(new PublicPuzzle(puzzle.rows(), puzzle.cols(), puzzle.dots(), puzzle.walls()));
 		} catch (tools.jackson.core.JacksonException e) {
 			throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "PUZZLE_SERIALIZE_ERROR", "Failed to prepare dot-connect puzzle.");
 		}
@@ -74,172 +68,79 @@ public class DotConnectPuzzleService {
 
 		List<Dot> submittedCells = new ArrayList<>();
 		for (List<Integer> coord : submittedPath) {
-			if (coord == null || coord.size() != 2) {
+			if (coord == null || coord.size() != 2 || coord.get(0) == null || coord.get(1) == null) {
 				return false;
 			}
 			submittedCells.add(new Dot(coord.get(0), coord.get(1)));
 		}
 
-		return isContinuous(submittedCells)
-				&& !hasSelfIntersection(submittedCells)
-				&& staysWithinBounds(submittedCells, puzzle.rows(), puzzle.cols())
-				&& visitsAllDots(submittedCells, puzzle.dots());
+		if (submittedCells.size() != puzzle.rows() * puzzle.cols()
+				|| !staysWithinBounds(submittedCells, puzzle.rows(), puzzle.cols())
+				|| new HashSet<>(submittedCells).size() != submittedCells.size()
+				|| !submittedCells.getFirst().equals(puzzle.dots().getFirst())
+				|| !submittedCells.getLast().equals(puzzle.dots().getLast())) return false;
+
+		int next = 0;
+		Dot previous = null;
+		for (Dot cell : submittedCells) {
+			int checkpoint = puzzle.dots().indexOf(cell);
+			if (checkpoint >= 0) {
+				if (checkpoint != next) return false;
+				next++;
+			}
+			if (previous != null) {
+				if (!adjacent(previous, cell)) return false;
+				if (puzzle.walls() != null && (puzzle.walls().contains(new Wall(previous, cell))
+						|| puzzle.walls().contains(new Wall(cell, previous)))) return false;
+			}
+			previous = cell;
+		}
+		return next == puzzle.dots().size();
+	}
+
+	private boolean adjacent(Dot a, Dot b) {
+		return Math.abs(a.row() - b.row()) + Math.abs(a.col() - b.col()) == 1;
 	}
 
 	private PuzzleData generatePuzzle() {
-		int targetLength = MIN_PATH_LENGTH + RANDOM.nextInt(MAX_PATH_LENGTH - MIN_PATH_LENGTH + 1);
-		List<Dot> path = generateRandomPath(targetLength);
-
-		if (path == null) {
-			path = generateRandomPath(MIN_PATH_LENGTH);
-		}
-		if (path == null) {
-			path = generateFallbackPath();
-		}
-
-		List<Dot> dots = selectDots(path);
-		return new PuzzleData(GRID_SIZE, GRID_SIZE, dots, path);
-	}
-
-	private List<Dot> generateRandomPath(int targetLength) {
-		for (int attempt = 0; attempt < 50; attempt++) {
-			List<Dot> path = new ArrayList<>();
-			boolean[][] visited = new boolean[GRID_SIZE][GRID_SIZE];
-
-			int startRow = RANDOM.nextInt(GRID_SIZE);
-			int startCol = RANDOM.nextInt(GRID_SIZE);
-
-			if (buildPath(path, visited, startRow, startCol, targetLength)) {
-				return path;
-			}
-		}
-		return null;
-	}
-
-	private boolean buildPath(List<Dot> path, boolean[][] visited, int row, int col, int remaining) {
-		path.add(new Dot(row, col));
-		visited[row][col] = true;
-
-		if (remaining == 1) {
-			return true;
-		}
-
-		List<int[]> neighbors = new ArrayList<>();
-		for (int idx = 0; idx < 4; idx++) {
-			int nr = row + DR[idx];
-			int nc = col + DC[idx];
-			if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && !visited[nr][nc]) {
-				neighbors.add(new int[]{nr, nc});
-			}
-		}
-		Collections.shuffle(neighbors, RANDOM);
-
-		for (int[] neighbor : neighbors) {
-			if (buildPath(path, visited, neighbor[0], neighbor[1], remaining - 1)) {
-				return true;
-			}
-		}
-
-		path.remove(path.size() - 1);
-		visited[row][col] = false;
-		return false;
-	}
-
-	private List<Dot> generateFallbackPath() {
 		List<Dot> path = new ArrayList<>();
-		int row = 0;
-		int col = 0;
-		for (int i = 0; i < GRID_SIZE; i++) {
-			path.add(new Dot(row, col));
-			if (col < GRID_SIZE - 1) {
-				col++;
-			} else {
-				row++;
-				col = 0;
-			}
-			if (row >= GRID_SIZE) break;
-		}
-		return path;
-	}
-
-	private List<Dot> selectDots(List<Dot> path) {
-		int dotCount = MIN_DOTS + RANDOM.nextInt(MAX_DOTS - MIN_DOTS + 1);
-		dotCount = Math.min(dotCount, path.size());
-
-		Set<Integer> selectedIndices = new HashSet<>();
-		selectedIndices.add(0);
-		selectedIndices.add(path.size() - 1);
-
-		int maxAttempts = 200;
-		int attempts = 0;
-		while (selectedIndices.size() < dotCount && attempts < maxAttempts) {
-			attempts++;
-			int idx = RANDOM.nextInt(path.size());
-			if (selectedIndices.contains(idx)) {
-				continue;
-			}
-			int minGap = Math.max(1, (path.size() - 2) / (dotCount - 1));
-			boolean tooClose = false;
-			for (int existing : selectedIndices) {
-				if (Math.abs(idx - existing) < minGap) {
-					tooClose = true;
-					break;
-				}
-			}
-			if (!tooClose) {
-				selectedIndices.add(idx);
+		for (int row = 0; row < GRID_SIZE; row++) {
+			for (int col = 0; col < GRID_SIZE; col++) {
+				path.add(new Dot(row, row % 2 == 0 ? col : GRID_SIZE - 1 - col));
 			}
 		}
-
+		// Randomize a full snake in bounded time while the match row is locked.
+		// Reversing the prefix connects the old start to its chosen neighbour.
+		for (int step = 0; step < 80; step++) {
+			if (RANDOM.nextBoolean()) Collections.reverse(path);
+			List<Integer> cuts = new ArrayList<>();
+			for (int i = 2; i < path.size(); i++) {
+				if (adjacent(path.getFirst(), path.get(i))) cuts.add(i);
+			}
+			Collections.reverse(path.subList(0, cuts.get(RANDOM.nextInt(cuts.size()))));
+		}
 		List<Dot> dots = new ArrayList<>();
-		List<Integer> sorted = new ArrayList<>(selectedIndices);
-		sorted.sort(Integer::compareTo);
-		for (int idx : sorted) {
-			dots.add(path.get(idx));
+		dots.add(path.getFirst());
+		for (int i = 6; i < path.size() - 1; i += 6) {
+			dots.add(path.get(i + RANDOM.nextInt(5) - 2));
 		}
-		return dots;
-	}
+		dots.add(path.getLast());
 
-	private boolean isContinuous(List<Dot> cells) {
-		for (int i = 1; i < cells.size(); i++) {
-			Dot prev = cells.get(i - 1);
-			Dot curr = cells.get(i);
-			int rowDiff = Math.abs(prev.row() - curr.row());
-			int colDiff = Math.abs(prev.col() - curr.col());
-			if (rowDiff + colDiff != 1) {
-				return false;
+		// Only place walls on edges unused by the guaranteed solution.
+		List<Wall> candidates = new ArrayList<>();
+		for (int i = 0; i < path.size(); i++) {
+			for (int j = i + 2; j < path.size(); j++) {
+				Dot a = path.get(i), b = path.get(j);
+				if (adjacent(a, b)) candidates.add(new Wall(a, b));
 			}
 		}
-		return true;
-	}
-
-	private boolean hasSelfIntersection(List<Dot> cells) {
-		Set<String> seen = new HashSet<>();
-		for (Dot cell : cells) {
-			String key = cell.row() + "," + cell.col();
-			if (!seen.add(key)) {
-				return true;
-			}
-		}
-		return false;
+		Collections.shuffle(candidates, RANDOM);
+		return new PuzzleData(GRID_SIZE, GRID_SIZE, dots, candidates.subList(0, 5), path);
 	}
 
 	private boolean staysWithinBounds(List<Dot> cells, int rows, int cols) {
 		for (Dot cell : cells) {
 			if (cell.row() < 0 || cell.row() >= rows || cell.col() < 0 || cell.col() >= cols) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	private boolean visitsAllDots(List<Dot> path, List<Dot> requiredDots) {
-		Set<String> pathCells = new HashSet<>();
-		for (Dot cell : path) {
-			pathCells.add(cell.row() + "," + cell.col());
-		}
-		for (Dot dot : requiredDots) {
-			if (!pathCells.contains(dot.row() + "," + dot.col())) {
 				return false;
 			}
 		}

@@ -1130,7 +1130,7 @@ Future<void> _showRulesSheet(BuildContext context) {
                       icon: Icons.psychology_alt,
                       title: 'Win the brain round',
                       body:
-                          'A random challenge appears: math, dot connect, memory, or Piece Switch. Score fast while the board is paused.',
+                          'A random challenge appears: math, Number Trail, memory, or Piece Switch. Score fast while the board is paused.',
                       footer: 'The better brain score earns Brain Points.',
                     ),
                     _RuleCarouselCard(
@@ -1330,7 +1330,7 @@ class _BrainArenaLobby extends StatelessWidget {
     final modes = const [
       ('RANDOM', 'Random', Icons.shuffle),
       ('MENTAL_MATH', 'Math', Icons.calculate),
-      ('DOT_CONNECT', 'Dot', Icons.route),
+      ('DOT_CONNECT', 'Trail', Icons.route),
       ('MEMORY', 'Memory', Icons.style),
       ('PIECE_SWITCH', 'Piece Switch', Icons.shuffle),
     ];
@@ -1588,7 +1588,7 @@ class _BrainArenaHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = switch (match.puzzleType) {
-      'DOT_CONNECT' => 'Dot Connect',
+      'DOT_CONNECT' => 'Number Trail',
       'MEMORY' => 'Memory Match',
       'PIECE_SWITCH' => 'Piece Switch',
       'MENTAL_MATH' => 'Mental Math',
@@ -3490,7 +3490,7 @@ class _RulesSnapshot extends StatelessWidget {
         Icons.extension,
         '2',
         'Win brain rounds',
-        'Math or dot-connect games pause play.'
+        'Math or Number Trail games pause play.'
       ),
       (Icons.bolt, '3', 'Spend BP', 'Use powerups during chess turns.'),
     ];

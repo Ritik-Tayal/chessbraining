@@ -78,4 +78,25 @@ class MemoryAndPuzzleTests {
         assertTrue(dots.validatePath(internal,path));
         assertTrue(dots.validatePath(external,path));
     }
+    @Test void fullGridRequiresOrderedEndpointsAndUnblockedSteps() {
+        var service = new DotConnectPuzzleService();
+        String puzzle = """
+            {"rows":2,"cols":3,"dots":[{"row":0,"col":0},{"row":0,"col":1},
+            {"row":1,"col":1},{"row":1,"col":0}],"walls":[]}
+            """;
+        var a=List.of(0,0); var b=List.of(0,1); var c=List.of(0,2);
+        var d=List.of(1,0); var e=List.of(1,1); var f=List.of(1,2);
+        var path=List.of(a,b,c,f,e,d);
+        assertTrue(service.validatePath(puzzle,path));
+        assertFalse(service.validatePath(puzzle,List.of(a,b,e,d)));
+        assertFalse(service.validatePath(puzzle,List.of(a,b,c,b,e,d)));
+        assertFalse(service.validatePath(puzzle,List.of(a,b,f,c,e,d)));
+        assertFalse(service.validatePath(puzzle,path.reversed()));
+        assertFalse(service.validatePath(puzzle,List.of(a,d,e,b,c,f)));
+        assertFalse(service.validatePath(puzzle.replace("[]",
+            "[{\"a\":{\"row\":0,\"col\":2},\"b\":{\"row\":0,\"col\":1}}]"),path));
+        String unordered = puzzle.replace("0,\"col\":1","1,\"col\":2")
+            .replace("1,\"col\":1","0,\"col\":1");
+        assertFalse(service.validatePath(unordered,path));
+    }
 }

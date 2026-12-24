@@ -10,6 +10,12 @@ Base path:
 /api/v1
 ```
 
+## Number Trail
+
+Number Trail keeps the existing `DOT_CONNECT` identifier. Each public puzzle is a JSON string containing `rows`, `cols`, `dots` in checkpoint order and `walls`. Each wall has two endpoints `a` and `b`, each a zero-based `{row, col}` cell. The wall blocks movement in both directions between these cells.
+
+Submit the full path as an ordered array of `[row, col]` pairs. The server validates coverage, checkpoint order, adjacency and walls independently of the generated solution.
+
 ## Guest Identity
 
 The current playable version does not require signup, email verification, or login. The Flutter client creates a local guest identity, stores it on the device, and sends `playerId` plus `playerName` with match commands.

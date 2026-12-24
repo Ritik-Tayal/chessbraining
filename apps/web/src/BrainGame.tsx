@@ -1,3 +1,4 @@
+import { NumberTrail, type Trail } from "./NumberTrail";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -213,11 +214,7 @@ function ClassicBrainGame({
     return () => window.removeEventListener("keydown", handleKey);
   });
   let board: MemoryBoard | null = null;
-  let puzzle: {
-    rows: number;
-    cols: number;
-    dots: ({ row: number; col: number } | number[])[];
-  } | null = null;
+  let puzzle: Trail | null = null;
   try {
     if (round.puzzleType === "MEMORY") board = JSON.parse(round.puzzles[0]);
     else if (!isMath) puzzle = JSON.parse(round.puzzles[index]);
@@ -268,7 +265,7 @@ function ClassicBrainGame({
     ? "Mental sprint"
     : board
       ? "Memory match"
-      : "Connect the dots";
+      : "Number Trail";
   return (
     <section
       ref={gameElement}
@@ -292,7 +289,7 @@ function ClassicBrainGame({
             ? myTurn
               ? "Your turn. Find a matching pair."
               : "Watch closely. Your opponent is choosing."
-            : "Connect every marked dot with one continuous path."}
+            : "Drag or tap from 1 in order. Fill every cell once, avoid walls and finish on the last number."}
       </p>
       <div className="round-scores">
         <span>
@@ -456,44 +453,12 @@ function ClassicBrainGame({
       )}
       {puzzle && index < round.puzzles.length && (
         <>
-          <div
-            className="dot-grid"
-            style={{ gridTemplateColumns: `repeat(${puzzle.cols},1fr)` }}
-          >
-            {Array.from({ length: puzzle.rows * puzzle.cols }, (_, i) => {
-              const r = Math.floor(i / puzzle!.cols),
-                c = i % puzzle!.cols;
-              const dot = puzzle!.dots.some((d) =>
-                Array.isArray(d)
-                  ? d[0] === r && d[1] === c
-                  : d.row === r && d.col === c,
-              );
-              const selected = path.findIndex((p) => p[0] === r && p[1] === c);
-              return (
-                <button
-                  key={i}
-                  aria-label={`Dot row ${r + 1} column ${c + 1}`}
-                  className={`${dot ? "dot-marked" : ""} ${selected >= 0 ? "dot-path" : ""}`}
-                  disabled={busy || seconds === 0}
-                  onClick={() => {
-                    const last = path.at(-1);
-                    if (selected >= 0 && selected === path.length - 2) {
-                      setPath(path.slice(0, -1));
-                      return;
-                    }
-                    if (
-                      selected < 0 &&
-                      (!last ||
-                        Math.abs(last[0] - r) + Math.abs(last[1] - c) === 1)
-                    )
-                      setPath([...path, [r, c]]);
-                  }}
-                >
-                  {selected >= 0 ? selected + 1 : dot ? <span /> : ""}
-                </button>
-              );
-            })}
-          </div>
+          <NumberTrail
+            p={puzzle}
+            path={path}
+            setPath={setPath}
+            disabled={busy || seconds === 0}
+          />
           <div className="button-row">
             <button
               className="secondary"
@@ -505,7 +470,11 @@ function ClassicBrainGame({
             </button>
             <button
               className="primary"
-              disabled={busy || seconds === 0 || path.length < 2}
+              disabled={
+                busy ||
+                seconds === 0 ||
+                path.length !== puzzle.rows * puzzle.cols
+              }
               onClick={() => void submitPath()}
             >
               Submit path <Check size={16} />

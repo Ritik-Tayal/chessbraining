@@ -1,3 +1,4 @@
+import { solveTrail } from "./numberTrail";
 import { test, expect, type Page, type Browser } from "@playwright/test";
 async function enter(page: Page, name: string) {
   await page.goto("/");
@@ -81,23 +82,14 @@ test("mental math is one question at a time, autosubmits both scores and rematch
   ).toBeVisible();
   await context.close();
 });
-test("dot connect accepts a legal continuous path and records both players scores", async ({
+test("number trail accepts a legal continuous path and records both players scores", async ({
   page,
   browser,
 }) => {
-  const { black, context } = await arena(page, browser, "Connect the dots");
+  const { black, context } = await arena(page, browser, "Number Trail");
   await Promise.all(
     [page, black].map(async (p) => {
-      for (let r = 0; r < 5; r++)
-        for (let k = 0; k < 5; k++) {
-          const c = r % 2 ? 4 - k : k;
-          await p
-            .getByRole("button", {
-              name: `Dot row ${r + 1} column ${c + 1}`,
-              exact: true,
-            })
-            .dispatchEvent("click");
-        }
+      await solveTrail(p);
       await p.getByRole("button", { name: "Submit path", exact: true }).click();
     }),
   );

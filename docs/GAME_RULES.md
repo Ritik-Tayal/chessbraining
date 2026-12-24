@@ -2,6 +2,12 @@
 
 This document defines the initial game rules. Update it whenever the playable rules change.
 
+## Number Trail
+
+In Brain Arena and chess brain rounds, start at 1 and visit each numbered cell in ascending order. Move one square horizontally or vertically at a time without crossing walls. Cover all 25 squares exactly once and finish at 5. Retrace a step to undo it or reset the board to start over.
+
+Each solved board earns one point toward the round score. Any route that meets the rules counts.
+
 ## Base Chess Rules
 
 The board starts from the standard chess initial position.

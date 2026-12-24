@@ -53,10 +53,10 @@ class _BrainRoundInfo {
     }
     if (round?.isDotConnect == true) {
       return const _BrainRoundInfo(
-        title: 'Dot Connect',
-        subtitle: 'Draw paths through every glowing dot.',
+        title: 'Number Trail',
+        subtitle: 'Fill every cell exactly once.',
         instruction:
-            'Tap adjacent cells to build a path. Visit every dot, then solve the next board.',
+            'Drag from 1 in order. Move horizontally or vertically, avoid walls and finish on the last number.',
         icon: Icons.route_rounded,
         accent: Color(0xff0f9f7a),
         deep: Color(0xff0d3029),
