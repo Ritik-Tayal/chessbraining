@@ -4,7 +4,9 @@ This document defines the initial game rules. Update it whenever the playable ru
 
 ## Number Trail
 
-In Brain Arena and chess brain rounds, start at 1 and visit each numbered cell in ascending order. Move one square horizontally or vertically at a time without crossing walls. Cover all 25 squares exactly once and finish at 5. Retrace a step to undo it or reset the board to start over.
+In Brain Arena and chess brain rounds, drag from 1 and visit each numbered cell in ascending order. Move one square horizontally or vertically at a time without crossing walls. Cover all 25 squares exactly once and finish at 5 to submit automatically.
+
+Press any covered cell to rewind to it, then drag from there to continue. Tapping an unvisited cell clears the trail, even if the cell is adjacent. You can also retrace a step while dragging to undo it.
 
 Each solved board earns one point toward the round score. Any route that meets the rules counts.
 

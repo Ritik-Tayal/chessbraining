@@ -56,7 +56,7 @@ class _BrainRoundInfo {
         title: 'Number Trail',
         subtitle: 'Fill every cell exactly once.',
         instruction:
-            'Drag from 1 in order. Move horizontally or vertically, avoid walls and finish on the last number.',
+            'Drag from 1 in order. Tap the trail to rewind or an unused cell to reset. Avoid walls and finish on the last number.',
         icon: Icons.route_rounded,
         accent: Color(0xff0f9f7a),
         deep: Color(0xff0d3029),

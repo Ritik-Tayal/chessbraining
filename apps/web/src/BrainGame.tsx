@@ -247,8 +247,14 @@ function ClassicBrainGame({
       setFlash(null);
     }
   }
+  const [attemptedPath, setAttemptedPath] = useState<number[][] | null>(null);
+  const pathComplete = puzzle && path.length === puzzle.rows * puzzle.cols;
+  useEffect(() => {
+    if (pathComplete && attemptedPath !== path) void submitPath();
+  }, [path, pathComplete, attemptedPath]);
   async function submitPath() {
-    if (busy || !path.length) return;
+    if (busy || !seconds || !pathComplete) return;
+    setAttemptedPath(path);
     setBusy(true);
     try {
       await onPath(index, path);
@@ -289,7 +295,7 @@ function ClassicBrainGame({
             ? myTurn
               ? "Your turn. Find a matching pair."
               : "Watch closely. Your opponent is choosing."
-            : "Drag or tap from 1 in order. Fill every cell once, avoid walls and finish on the last number."}
+            : "Drag from 1 through the numbers in order. Fill every cell once and avoid walls. Tap an unvisited cell to reset."}
       </p>
       <div className="round-scores">
         <span>
@@ -468,17 +474,15 @@ function ClassicBrainGame({
               <RotateCcw size={16} />
               Reset
             </button>
-            <button
-              className="primary"
-              disabled={
-                busy ||
-                seconds === 0 ||
-                path.length !== puzzle.rows * puzzle.cols
-              }
-              onClick={() => void submitPath()}
-            >
-              Submit path <Check size={16} />
-            </button>
+            {pathComplete && !busy && attemptedPath === path && (
+              <button
+                className="primary"
+                disabled={!seconds}
+                onClick={() => void submitPath()}
+              >
+                Retry
+              </button>
+            )}
           </div>
         </>
       )}

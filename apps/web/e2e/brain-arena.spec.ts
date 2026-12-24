@@ -90,7 +90,6 @@ test("number trail accepts a legal continuous path and records both players scor
   await Promise.all(
     [page, black].map(async (p) => {
       await solveTrail(p);
-      await p.getByRole("button", { name: "Submit path", exact: true }).click();
     }),
   );
   await expect(page.locator(".result")).toBeVisible({ timeout: 40000 });

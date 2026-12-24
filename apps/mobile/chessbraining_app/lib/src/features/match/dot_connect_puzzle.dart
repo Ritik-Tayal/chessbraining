@@ -63,7 +63,7 @@ class _DotConnectPuzzleWidgetState extends State<DotConnectPuzzleWidget> {
           solvedCount: solvedCount,
         ),
         const Text(
-          'Start at 1. Fill every cell in order. Avoid walls.',
+          'Drag from 1. Tap the trail to rewind or an unused cell to reset.',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white70, fontSize: 12),
         ),
@@ -89,7 +89,7 @@ class _DotConnectPuzzleWidgetState extends State<DotConnectPuzzleWidget> {
     );
   }
 
-  void _onCellTap(int row, int col) {
+  void _onCellTap(int row, int col, bool press) {
     if (submitted) return;
 
     final puzzle = currentPuzzle;
@@ -97,8 +97,20 @@ class _DotConnectPuzzleWidgetState extends State<DotConnectPuzzleWidget> {
         row >= puzzle.rows || col >= puzzle.cols) return;
     final key = '$row,$col';
     bool here(List<int> cell) => cell[0] == row && cell[1] == col;
+    if (press && currentPath.isNotEmpty) {
+      final index = currentPath.indexWhere(here);
+      if (index < 0) {
+        _resetPath();
+      } else if (index < currentPath.length - 1) {
+        setState(() {
+          currentPath.removeRange(index + 1, currentPath.length);
+          pathCells = currentPath.map((cell) => '${cell[0]},${cell[1]}').toSet();
+        });
+      }
+      return;
+    }
     if (currentPath.isEmpty) {
-      if (!here(puzzle.dots.first)) return;
+      if (!press || !here(puzzle.dots.first)) return;
     } else {
       final last = currentPath.last;
       if ((last[0] - row).abs() + (last[1] - col).abs() != 1) return;
@@ -227,7 +239,7 @@ class _DotConnectGrid extends StatelessWidget {
   final DotConnectPuzzle puzzle;
   final List<List<int>> currentPath;
   final Set<String> pathCells;
-  final void Function(int row, int col)? onCellTap;
+  final void Function(int row, int col, bool press)? onCellTap;
 
   @override
   Widget build(BuildContext context) {
@@ -240,11 +252,12 @@ class _DotConnectGrid extends StatelessWidget {
         final totalWidth = cellSize * puzzle.cols;
         final totalHeight = cellSize * puzzle.rows;
 
-        void trace(Offset offset) {
+        void trace(Offset offset, bool press) {
           if (cellSize <= 0) return;
           onCellTap?.call(
             (offset.dy / cellSize).floor(),
             (offset.dx / cellSize).floor(),
+            press,
           );
         }
 
@@ -254,8 +267,8 @@ class _DotConnectGrid extends StatelessWidget {
             height: totalHeight,
             child: Listener(
               behavior: HitTestBehavior.opaque,
-              onPointerDown: (event) => trace(event.localPosition),
-              onPointerMove: (event) => trace(event.localPosition),
+              onPointerDown: (event) => trace(event.localPosition, true),
+              onPointerMove: (event) => trace(event.localPosition, false),
               child: CustomPaint(
                 painter: _GridPainter(
                   puzzle: puzzle,

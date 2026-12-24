@@ -9,6 +9,13 @@ export type Trail = {
 };
 const same = (p: Cell, r: number, c: number) => p.row === r && p.col === c;
 
+export function selectCell(p: Trail, path: number[][], r: number, c: number) {
+  if (!path.length) return extend(p, path, r, c);
+  const index = path.findIndex(([y, x]) => y === r && x === c);
+  if (index < 0) return [];
+  return index === path.length - 1 ? path : path.slice(0, index + 1);
+}
+
 export function extend(p: Trail, path: number[][], r: number, c: number) {
   if (r < 0 || c < 0 || r >= p.rows || c >= p.cols) return path;
   const last = path.at(-1);
@@ -48,22 +55,28 @@ export function NumberTrail({
   setPath: Dispatch<SetStateAction<number[][]>>;
   disabled: boolean;
 }) {
-  function trace(e: PointerEvent<HTMLDivElement>) {
+  function trace(e: PointerEvent<HTMLDivElement>, press = false) {
     if (disabled || !e.isPrimary) return;
     const box = e.currentTarget.getBoundingClientRect();
     const r = Math.floor(((e.clientY - box.top) * p.rows) / box.height);
     const c = Math.floor(((e.clientX - box.left) * p.cols) / box.width);
-    setPath((old) => extend(p, old, r, c));
+    setPath((old) => {
+      if (press) return selectCell(p, old, r, c);
+      return old.length ? extend(p, old, r, c) : old;
+    });
   }
   return (
     <>
       <div
         className="dot-grid"
-        style={{ gridTemplateColumns: "repeat(" + p.cols + ",1fr)" }}
+        style={{
+          gridTemplateColumns: `repeat(${p.cols}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${p.rows}, minmax(0, 1fr))`,
+        }}
         onPointerDown={(e) => {
-          if (e.button === 0) {
+          if (!disabled && e.isPrimary && e.button === 0) {
             e.currentTarget.setPointerCapture(e.pointerId);
-            trace(e);
+            trace(e, true);
           }
         }}
         onPointerMove={(e) => {
@@ -89,7 +102,7 @@ export function NumberTrail({
                 path.some(([y, x]) => y === r && x === c) ? "dot-path" : ""
               }
               onClick={(e) => {
-                if (e.detail === 0) setPath((old) => extend(p, old, r, c));
+                if (e.detail === 0) setPath((old) => selectCell(p, old, r, c));
               }}
             >
               {n > 0 && <span>{n}</span>}
@@ -124,7 +137,7 @@ export function NumberTrail({
         </svg>
       </div>
       <div className="trail-progress">
-        {path.length} / {p.rows * p.cols} cells / Retrace to undo
+        {path.length} / {p.rows * p.cols} cells / Tap the trail to rewind
       </div>
     </>
   );

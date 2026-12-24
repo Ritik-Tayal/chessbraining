@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { extend } from "./NumberTrail";
+import { extend, selectCell } from "./NumberTrail";
 
 const a = { row: 0, col: 0 },
   b = { row: 0, col: 1 },
@@ -21,6 +21,29 @@ it("rejects a wrong start, skipped clue, diagonal, wall and early finish", () =>
   expect(extend(puzzle, second, 1, 1)).toBe(second);
   expect(extend(puzzle, second, 0, 0)).toEqual(start);
 });
+it("rewinds to a selected cell and allows continuing from it", () => {
+  const path = [
+    [0, 0],
+    [0, 1],
+    [0, 2],
+    [1, 2],
+    [1, 1],
+  ];
+  const trimmed = selectCell(puzzle, path, 0, 1);
+  expect(trimmed).toEqual(path.slice(0, 2));
+  expect(extend(puzzle, trimmed, 0, 2)).toEqual(path.slice(0, 3));
+  expect(selectCell(puzzle, path, 0, 0)).toEqual([[0, 0]]);
+  expect(selectCell(puzzle, path, 1, 1)).toBe(path);
+});
+
+it("resets on any unvisited tap, even a legal next step", () => {
+  const start = selectCell(puzzle, [], 0, 0);
+  expect(start).toEqual([[0, 0]]);
+  expect(selectCell(puzzle, start, 0, 1)).toEqual([]);
+  expect(selectCell(puzzle, start, 1, 2)).toEqual([]);
+  expect(extend(puzzle, start, 0, 1)).toHaveLength(2);
+});
+
 it("allows full coverage and blocks revisits", () => {
   const route = [
     [0, 0],

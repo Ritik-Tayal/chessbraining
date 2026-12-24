@@ -181,7 +181,6 @@ test("chess number trail records both scores and resumes chess", async ({
   await Promise.all(
     [page, game.opponent].map(async (p) => {
       await solveTrail(p);
-      await p.getByRole("button", { name: "Submit path", exact: true }).click();
     }),
   );
   expect(await assertResume(page, game.opponent)).toEqual([1, 1]);
