@@ -3,5 +3,5 @@ package com.chessbraining.api.match;
 public record CreateBrainMatchRequest(
 		String playerId,
 		String playerName,
-		BrainMatchMode mode) {
+		BrainMatchMode mode) implements PlayerCommand {
 }

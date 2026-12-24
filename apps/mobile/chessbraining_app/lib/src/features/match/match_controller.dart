@@ -233,6 +233,7 @@ class MatchController extends ChangeNotifier {
   }
 
   void updateApiBaseUrl(String value) {
+    if (playerId.startsWith('acct_')) return;
     apiBaseUrl = value.trim();
     _api = _api.copyWithBaseUrl(apiBaseUrl);
     notifyListeners();
@@ -240,7 +241,7 @@ class MatchController extends ChangeNotifier {
 
   void updatePlayerName(String value) {
     playerName = value.trim().isEmpty ? 'Player' : value.trim();
-    unawaited(GuestSession.saveName(playerName));
+    if (!playerId.startsWith('acct_')) unawaited(GuestSession.saveName(playerName));
     _profileSaveDebounce?.cancel();
     _profileSaveDebounce = Timer(const Duration(milliseconds: 650), () {
       unawaited(saveProfileName(playerName));
@@ -258,7 +259,7 @@ class MatchController extends ChangeNotifier {
       profile = await _api.getGuestProfile(playerId);
       if (profile != null && profile!.playerName.trim().isNotEmpty) {
         playerName = profile!.playerName;
-        unawaited(GuestSession.saveName(playerName));
+        if (!playerId.startsWith('acct_')) unawaited(GuestSession.saveName(playerName));
       } else {
         profile = await _api.updateGuestProfile(
           playerId: playerId,

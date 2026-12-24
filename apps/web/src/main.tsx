@@ -37,6 +37,8 @@ import { Board, Piece } from "./Board";
 import { BrainGame } from "./BrainGame";
 import { INITIAL_FEN, notation } from "./chess";
 import { newGuestId } from "./guest";
+import { account, activeKey, saveName } from "./session";
+import { AuthPanel } from "./AuthPanel";
 import { playSound, soundEnabled, toggleSound, unlockSound } from "./sound";
 import type { LegalMove, Match, Profile, Round } from "./types";
 import "./style.css";
@@ -66,6 +68,11 @@ const powers = [
   },
 ];
 function loadGuest() {
+  if (account)
+    return {
+      playerId: account.user.playerId,
+      playerName: account.user.playerName,
+    };
   try {
     const value = JSON.parse(localStorage.getItem("cb-web-guest") || "null");
     if (value?.playerId && value?.playerName)
@@ -216,7 +223,7 @@ function App() {
     matchRef.current = next;
     setMatch(next);
     localStorage.setItem(
-      "cb-web-active",
+      activeKey,
       JSON.stringify({ id: next.matchId, kind: "chess" }),
     );
   }, []);
@@ -234,7 +241,7 @@ function App() {
     arenaRef.current = next;
     setArena(next);
     localStorage.setItem(
-      "cb-web-active",
+      activeKey,
       JSON.stringify({ id: next.matchId, kind: "brain" }),
     );
   }, []);
@@ -252,7 +259,7 @@ function App() {
   useEffect(() => {
     if (!guest) return;
     try {
-      const saved = JSON.parse(localStorage.getItem("cb-web-active") || "null");
+      const saved = JSON.parse(localStorage.getItem(activeKey) || "null");
       if (saved?.id) {
         void request<Match & Round>(
           `/${saved.kind === "brain" ? "brain-matches" : "matches"}/${saved.id}`,
@@ -262,7 +269,7 @@ function App() {
               value.white.playerId !== guest.playerId &&
               value.black?.playerId !== guest.playerId
             ) {
-              localStorage.removeItem("cb-web-active");
+              localStorage.removeItem(activeKey);
               return;
             }
             if (saved.kind === "brain") adoptArena(value);
@@ -273,7 +280,7 @@ function App() {
           })
           .catch((e) => {
             if (e instanceof ApiError && e.status === 404)
-              localStorage.removeItem("cb-web-active");
+              localStorage.removeItem(activeKey);
             else
               setError(
                 "Your last match could not be resumed. Refresh to try again.",
@@ -561,7 +568,7 @@ function App() {
     setReview(null);
     setTarget(false);
     setNotice(undefined);
-    localStorage.removeItem("cb-web-active");
+    localStorage.removeItem(activeKey);
   }
   async function exitWaitingMatch() {
     const current = arena || match;
@@ -657,7 +664,9 @@ function App() {
               ? `${player.botDifficulty?.toLowerCase()} bot`
               : player?.playerId === guest?.playerId
                 ? "You"
-                : "Guest player"}{" "}
+                : player?.playerId.startsWith("acct_")
+                  ? "Player"
+                  : "Guest player"}{" "}
             {player && (
               <span className="bp">
                 <Zap size={12} />
@@ -1151,10 +1160,7 @@ function App() {
                         setProfile(value);
                         const next = { ...guest, playerName: value.playerName };
                         setGuest(next);
-                        localStorage.setItem(
-                          "cb-web-guest",
-                          JSON.stringify(next),
-                        );
+                        saveName(next);
                         inform("Profile updated");
                       });
                     }}
@@ -1190,10 +1196,7 @@ function App() {
                       </div>
                     ))}
                   </div>
-                  <p className="muted">
-                    Your guest profile is saved in this browser. Keep this
-                    browser's data to keep your identity.
-                  </p>
+                  <AuthPanel />
                 </>
               )}
               <div className="section-title">
@@ -1821,27 +1824,25 @@ function App() {
                 </span>
                 <span className="eyebrow green">CHESSBRAINING</span>
                 <h2>A new way to think.</h2>
-                <p className="muted">Choose a name and make your first move.</p>
-                <form onSubmit={signIn}>
-                  <label>
-                    Your name
-                    <input
-                      aria-label="Your name"
-                      value={name}
-                      maxLength={32}
-                      autoFocus
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="What should we call you?"
-                      required
-                    />
-                  </label>
-                  <button className="primary full" disabled={!name.trim()}>
-                    Let's play <ArrowRight size={18} />
-                  </button>
-                </form>
-                <small className="muted">
-                  No sign-up. Just you and your next move.
-                </small>
+                <AuthPanel>
+                  <form onSubmit={signIn}>
+                    <label>
+                      Your name
+                      <input
+                        aria-label="Your name"
+                        value={name}
+                        maxLength={32}
+                        autoFocus
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="What should we call you?"
+                        required
+                      />
+                    </label>
+                    <button className="primary full" disabled={!name.trim()}>
+                      Let's play <ArrowRight size={18} />
+                    </button>
+                  </form>
+                </AuthPanel>
               </>
             ) : modal === "rules" ? (
               <>

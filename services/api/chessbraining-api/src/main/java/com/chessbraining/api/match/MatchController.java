@@ -70,6 +70,7 @@ public class MatchController {
 	public List<LegalMoveResponse> legalMoves(
 			@PathVariable String matchId,
 			@RequestParam String playerId) {
+		com.chessbraining.api.auth.PlayerGuard.check(playerId);
 		return matchService.legalMoves(matchId, playerId);
 	}
 

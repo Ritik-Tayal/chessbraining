@@ -4,5 +4,5 @@ public record SubmitMoveRequest(
 		String playerId,
 		String from,
 		String to,
-		String promotion) {
+		String promotion) implements PlayerCommand {
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../models/match_models.dart';
 import '../../services/sound_service.dart';
+import '../../session/account.dart';
 import 'brain_round_overlay.dart';
 import 'piece_switch_game.dart';
 import 'chess_board.dart';
@@ -2671,7 +2672,7 @@ class _GuestProfileCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'GUEST PROFILE • ${profile?.rating ?? 1000} RATING',
+                    'PROFILE • ${profile?.rating ?? 1000} RATING',
                     style: const TextStyle(
                       color: AppColors.secondary,
                       fontSize: 11,
@@ -2713,6 +2714,8 @@ class _GuestProfileCard extends StatelessWidget {
           icon: Icons.edit,
           onChanged: controller.updatePlayerName,
         ),
+        const SizedBox(height: 12),
+        AccountScope.controls(context),
       ],
     );
   }

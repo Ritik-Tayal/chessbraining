@@ -6,5 +6,5 @@ public record CreateBotMatchRequest(
 		BotDifficulty difficulty,
 		String preferredSide,
 		Integer timeControlSeconds,
-		Integer brainRoundIntervalMoves) {
+		Integer brainRoundIntervalMoves) implements PlayerCommand {
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -7,6 +8,7 @@ import 'src/features/match/match_controller.dart';
 import 'src/features/match/match_screen.dart';
 import 'src/services/sound_service.dart';
 import 'src/session/guest_session.dart';
+import 'src/session/account.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,21 +29,49 @@ class ChessBrainingApp extends StatefulWidget {
 }
 
 class _ChessBrainingAppState extends State<ChessBrainingApp> {
-  late final MatchController controller;
+  late MatchController controller;
+  AccountClient? client;
+  Timer? expiry;
 
   @override
   void initState() {
     super.initState();
-    controller = MatchController(
-      api: ChessbrainingApi(),
-      socketFactory: MatchSocketClient.new,
-      guestSession: widget.guestSession,
-    );
+    controller = createController(widget.guestSession);
     SoundService.instance.setVolume(0.6);
+  }
+
+  MatchController createController(GuestSession session) {
+    return MatchController(
+      api: ChessbrainingApi(client: client),
+      socketFactory: MatchSocketClient.new,
+      guestSession: session,
+    );
+  }
+
+  Future<void> changeAccount(Account? account) async {
+    final session = account?.player ?? await GuestSession.load();
+    if (!mounted) return;
+    expiry?.cancel();
+    final old = controller;
+    final oldClient = client;
+    setState(() {
+      client = account == null ? null : AccountClient(account);
+      controller = createController(session);
+    });
+    if (account != null) {
+      expiry = Timer(account.expiresAt.difference(DateTime.now()),
+          () => changeAccount(null));
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      old.dispose();
+      oldClient?.close();
+    });
   }
 
   @override
   void dispose() {
+    expiry?.cancel();
+    client?.close();
     controller.dispose();
     SoundService.instance.dispose();
     super.dispose();
@@ -50,6 +80,12 @@ class _ChessBrainingAppState extends State<ChessBrainingApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      key: ValueKey(controller.playerId),
+      builder: (context, child) => AccountScope(
+        signedIn: client != null,
+        change: changeAccount,
+        child: child!,
+      ),
       debugShowCheckedModeBanner: false,
       title: 'ChessBraining',
       theme: ThemeData(

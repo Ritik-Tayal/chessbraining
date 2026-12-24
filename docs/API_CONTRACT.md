@@ -18,9 +18,23 @@ Submit the full path as an ordered array of `[row, col]` pairs. The server valid
 
 ## Guest Identity
 
-The current playable version does not require signup, email verification, or login. The Flutter client creates a local guest identity, stores it on the device, and sends `playerId` plus `playerName` with match commands.
+Guests may play with a local guest ID. Registered accounts have separate profiles and history. A guest ID is not proof of account ownership and cannot be converted to an account by submitting it.
 
-Real authentication remains planned for history, ratings, and public competitive play.
+## Account authentication
+
+All paths use the `/api/v1` prefix. Use JSON for requests and responses.
+
+| Method | Path | Request or result |
+| --- | --- | --- |
+| GET | `/auth/config` | Public Google web client ID, empty when disabled |
+| POST | `/auth/register` | `playerName` (1–32 characters), `email`, `password` (12–128 characters) |
+| POST | `/auth/login` | `email`, `password` |
+| POST | `/auth/google` | `credential` containing the Google ID token |
+| GET | `/auth/me` | Current account identity, bearer token required |
+
+Successful authentication returns `token`, `expiresAt` and `user` with `playerId`, `playerName` and `email`. Send the app JWT as `Authorization: Bearer <token>`. Registered IDs begin with `acct_`. Profile access, legal moves and game commands for these IDs require the owner's token. An authenticated caller cannot submit a different player ID. Match snapshots and WebSocket topics remain readable to guests.
+
+Sessions last two hours. Signing out clears the client session. A copied token remains valid until expiry. Google users are matched by Google subject. An email collision with another account returns 409 and never links accounts automatically. Email ownership verification and password recovery are not implemented.
 
 ## Planned Auth
 

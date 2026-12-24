@@ -20,6 +20,7 @@ public class GuestProfileController {
 
 	@GetMapping("/{playerId}/profile")
 	public GuestProfileResponse getProfile(@PathVariable String playerId) {
+		com.chessbraining.api.auth.PlayerGuard.check(playerId);
 		return profileService.getProfile(playerId);
 	}
 
@@ -27,11 +28,13 @@ public class GuestProfileController {
 	public GuestProfileResponse updateProfile(
 			@PathVariable String playerId,
 			@RequestBody(required = false) UpdateGuestProfileRequest request) {
+		com.chessbraining.api.auth.PlayerGuard.check(playerId);
 		return profileService.upsertProfile(playerId, request);
 	}
 
 	@DeleteMapping("/{playerId}/profile")
 	public DeleteGuestProfileResponse deleteProfile(@PathVariable String playerId) {
+		com.chessbraining.api.auth.PlayerGuard.check(playerId);
 		return profileService.deleteProfile(playerId);
 	}
 }

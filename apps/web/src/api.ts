@@ -1,3 +1,5 @@
+import { account, switchAccount } from "./session";
+
 export const API = (
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.DEV
@@ -20,10 +22,14 @@ export async function request<T>(
 ): Promise<T> {
   const response = await fetch(API + path, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(account ? { Authorization: "Bearer " + account.token } : {}),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: signal ?? AbortSignal.timeout(75000),
   });
+  if (response.status === 401 && account) switchAccount(null);
   const data = await response.json().catch(() => null);
   if (!response.ok)
     throw new ApiError(

@@ -5,7 +5,7 @@ import java.util.List;
 public record SubmitAnswerBatchRequest(
 		String playerId,
 		List<SubmittedAnswer> answers,
-		Boolean finalSubmission) {
+		Boolean finalSubmission) implements PlayerCommand {
 	public SubmitAnswerBatchRequest(String playerId, List<SubmittedAnswer> answers) {
 		this(playerId, answers, true);
 	}

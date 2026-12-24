@@ -4,5 +4,5 @@ public record CreateMatchRequest(
 		String playerId,
 		String playerName,
 		Integer timeControlSeconds,
-		Integer brainRoundIntervalMoves) {
+		Integer brainRoundIntervalMoves) implements PlayerCommand {
 }

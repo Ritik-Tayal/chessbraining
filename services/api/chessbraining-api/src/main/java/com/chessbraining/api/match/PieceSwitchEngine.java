@@ -20,7 +20,7 @@ public final class PieceSwitchEngine {
         public int solution() { return switch (rule) { case "COLOR" -> color; case "PIECE" -> piece; default -> count - 1; }; }
     }
     public record Answer(int questionIndex, int chosenButton, long elapsedMs) {}
-    public record Submission(String playerId, String roundId, List<Answer> answers, boolean finished) {}
+    public record Submission(String playerId, String roundId, List<Answer> answers, boolean finished) implements PlayerCommand {}
     public record PlayerLog(boolean ready, boolean finished, List<Answer> answers) {}
     public record State(long readyDeadline, long startsAt, long revision, PlayerLog white, PlayerLog black) {}
     public record View(long serverNow, long startsAt, long readyDeadline, long revision,
